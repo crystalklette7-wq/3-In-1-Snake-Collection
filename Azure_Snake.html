@@ -1,0 +1,115 @@
+<!DOCTYPE html>
+<html>
+<head>
+<meta charset="UTF-8">
+<title>Azure Snake Neon</title>
+<style>
+html,body{margin:0;background:black;height:100%;overflow:hidden;font-family:monospace}
+canvas{display:block;margin:auto;touch-action:none}
+</style>
+</head>
+<body>
+<canvas id="c"></canvas>
+
+<script>
+const c=document.getElementById("c"),x=c.getContext("2d");
+c.width=c.height=420;
+const g=20;
+let speed=6,frame=0,level=1,score=0,hi=localStorage.hi||0,dead=false;
+
+let s={x:200,y:200,dx:g,dy:0,body:[],len:4};
+let food={},obs=[];
+
+function rand(){return Math.floor(Math.random()*21)*g}
+
+function spawn(){
+food={x:rand(),y:rand()};
+obs=[];
+for(let i=0;i<level;i++)obs.push({x:rand(),y:rand()});
+}
+
+spawn();
+
+const A=new (window.AudioContext||window.webkitAudioContext)();
+function beep(f,d){
+let o=A.createOscillator(),g=A.createGain();
+o.frequency.value=f;o.connect(g);g.connect(A.destination);
+o.start();g.gain.exponentialRampToValueAtTime(.0001,A.currentTime+d);o.stop(A.currentTime+d);
+}
+
+function loop(){
+requestAnimationFrame(loop);
+if(dead)return;
+if(++frame<speed)return;
+frame=0;
+
+x.fillStyle="black";x.fillRect(0,0,420,420);
+
+s.x+=s.dx;s.y+=s.dy;
+if(s.x<0||s.y<0||s.x>=420||s.y>=420){die();return;}
+
+s.body.unshift({x:s.x,y:s.y});
+if(s.body.length>s.len)s.body.pop();
+
+x.shadowBlur=15;
+s.body.forEach((p,i)=>{
+x.fillStyle=i?"#3ff":"#aff";
+x.fillRect(p.x,p.y,g-2,g-2);
+for(let j=i+1;j<s.body.length;j++)
+if(p.x==s.body[j].x&&p.y==s.body[j].y){die();}
+});
+
+x.fillStyle="#f0f";x.fillRect(food.x,food.y,g-2,g-2);
+obs.forEach(o=>{x.fillStyle="#f55";x.fillRect(o.x,o.y,g-2,g-2);if(o.x==s.x&&o.y==s.y)die();});
+
+if(s.x==food.x&&s.y==food.y){
+beep(600,.1);
+s.len++;score++;
+if(score%5==0){level++;speed=Math.max(2,speed-1);beep(200,.3);}
+spawn();
+}
+
+x.shadowBlur=0;
+x.fillStyle="#8ff";
+x.fillText(`AZURE SNAKE`,140,20);
+x.fillText(`Score ${score}`,10,410);
+x.fillText(`Level ${level}`,330,410);
+}
+
+function die(){
+dead=true;
+beep(80,.5);
+hi=Math.max(score,hi);localStorage.hi=hi;
+x.fillStyle="white";
+x.fillText("GAME OVER",160,200);
+x.fillText("Tap or Press R",145,230);
+x.fillText("HI "+hi,180,260);
+}
+
+document.addEventListener("keydown",e=>{
+if(e.key=="ArrowLeft"&&s.dx==0){s.dx=-g;s.dy=0}
+if(e.key=="ArrowRight"&&s.dx==0){s.dx=g;s.dy=0}
+if(e.key=="ArrowUp"&&s.dy==0){s.dy=-g;s.dx=0}
+if(e.key=="ArrowDown"&&s.dy==0){s.dy=g;s.dx=0}
+if(e.key=="r"&&dead)location.reload();
+});
+
+let t=null;
+c.addEventListener("touchstart",e=>t=e.touches[0]);
+c.addEventListener("touchend",e=>{
+let d=e.changedTouches[0];
+let dx=d.clientX-t.clientX,dy=d.clientY-t.clientY;
+if(Math.abs(dx)>Math.abs(dy)){
+if(dx>0&&s.dx==0){s.dx=g;s.dy=0}
+if(dx<0&&s.dx==0){s.dx=-g;s.dy=0}
+}else{
+if(dy>0&&s.dy==0){s.dx=0;s.dy=g}
+if(dy<0&&s.dy==0){s.dx=0;s.dy=-g}
+}
+if(dead)location.reload();
+});
+
+loop();
+</script>
+</body>
+</html>
